@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 const Homepage = () => {
   const param = useSearchParams()
   const [sclProducts, setSCLProducts] = useState<{ name: string; price: string }[]>([]);
-  const [pcStudioProducts, setPCStudioProducts] = useState<{ name: string; price: string }[]>([]);
+  const [amazonProducts, setAmazonProducts] = useState<{ name: string; price: string }[]>([]);
   const searchQ = param.get("name") || "";
   const [searchQuery, setSearchQuery] = useState(searchQ);
   const [isLoading, setIsLoading] = useState(false);
@@ -18,7 +18,7 @@ const Homepage = () => {
 
   type CombinedProduct = {
     scl: { name: string; price: string };
-    pcStudio: { name: string; price: string };
+    amazon: { name: string; price: string };
   };
 
     async function fetchProducts() {
@@ -27,21 +27,21 @@ const Homepage = () => {
         setIsLoading(true);
 
         const data1 = await fetch(`http://localhost:5000/scrapeSCL?searchQ=${encodeURIComponent(searchQuery)}`)
-        const data2 = await fetch(`http://localhost:5000/scrapePCS?searchQ=${encodeURIComponent(searchQuery)}`)
+        const data2 = await fetch(`http://localhost:5000/scrapeAmazon?searchQ=${encodeURIComponent(searchQuery)}`)
 
 
         if (data1.status === 200 && data2.status === 200){
           const SCLProduct = await data1.json()
-          const PCSProduct = await data2.json()
+          const AmazonProduct = await data2.json()
           console.log(SCLProduct)
           console.log("----------------------------------")
-          console.log(PCSProduct)
+          console.log(AmazonProduct)
           setSCLProducts(SCLProduct)
-          setPCStudioProducts(PCSProduct);
+          setAmazonProducts(AmazonProduct);
         }
         else{
           const errorText = await data2.text();
-          console.log("error while fetching PCS: ",errorText)
+          console.log("error while fetching Amazon: ",errorText)
         }
 
         setIsLoading(false);
@@ -74,20 +74,20 @@ const Homepage = () => {
       }
       else if (columnIndex === 2) {
         if (sortOrder2 === 'asc') {
-          setPCStudioProducts([...pcStudioProducts].sort((a, b) => a.name.localeCompare(b.name)));
+          setAmazonProducts([...amazonProducts].sort((a, b) => a.name.localeCompare(b.name)));
           setSortOrder2('desc');
         }
         else {
-          setPCStudioProducts([...pcStudioProducts].sort((a, b) => b.name.localeCompare(a.name)));
+          setAmazonProducts([...amazonProducts].sort((a, b) => b.name.localeCompare(a.name)));
           setSortOrder2('asc');
         }
       }
       else if (columnIndex === 3) {
         if (sortOrder3 === 'asc') {
-          setPCStudioProducts([...pcStudioProducts].sort((a, b) => parseFloat(a.price.split("₹")[1]) - parseFloat(b.price.split("₹")[1])));
+          setAmazonProducts([...amazonProducts].sort((a, b) => parseFloat(a.price.split("₹")[1]) - parseFloat(b.price.split("₹")[1])));
           setSortOrder3('desc');
         } else {
-          setPCStudioProducts([...pcStudioProducts].sort((a, b) => parseFloat(b.price.split("₹")[1]) - parseFloat(a.price.split("₹")[1])));
+          setAmazonProducts([...amazonProducts].sort((a, b) => parseFloat(b.price.split("₹")[1]) - parseFloat(a.price.split("₹")[1])));
           setSortOrder3('asc');
         }
       }
@@ -101,15 +101,15 @@ const Homepage = () => {
     }, []);
 
     useEffect(() => {
-      const combined = Array.from({ length: Math.max(sclProducts.length, pcStudioProducts.length) }, (_, index) => {
+      const combined = Array.from({ length: Math.max(sclProducts.length, amazonProducts.length) }, (_, index) => {
       return {
         scl: sclProducts[index] || { name: "", price: "" },
-        pcStudio: pcStudioProducts[index] || { name: "", price: "" },
+        amazon: amazonProducts[index] || { name: "", price: "" },
       };
     });
       setCombinedProducts(combined);
       // console.log("Combined products updated:", combined);
-    }, [sclProducts, pcStudioProducts]);
+    }, [sclProducts, amazonProducts]);
 /* eslint-enable react-hooks/set-state-in-effect */
 
   return (
@@ -124,7 +124,7 @@ const Homepage = () => {
           <thead>
             <tr>
               <th className='border-2 border-amber-50 p-2 text-emerald-500' colSpan={2}>SCL Gaming</th>
-              <th className='border-2 border-amber-50 p-2 text-amber-500' colSpan={2}>PC Studio</th>
+              <th className='border-2 border-amber-50 p-2 text-amber-500' colSpan={2}>Amazon</th>
             </tr>
             <tr>
               <th className='border-2 border-amber-50 p-2 cursor-pointer hover:select-none hover:text-cyan-500' onClick={(e)=>{sortProduct(e)}}>Name</th>
@@ -138,8 +138,8 @@ const Homepage = () => {
               <tr key={index}>
                 <td className='border-2 border-amber-50 text-center p-1'>{product.scl.name}</td>
                 <td className='border-2 border-amber-50 text-center p-1'>{product.scl.price}</td>
-                <td className='border-2 border-amber-50 text-center p-1'>{product.pcStudio.name}</td>
-                <td className='border-2 border-amber-50 text-center p-1'>{product.pcStudio.price}</td>
+                <td className='border-2 border-amber-50 text-center p-1'>{product.amazon.name}</td>
+                <td className='border-2 border-amber-50 text-center p-1'>{product.amazon.price}</td>
               </tr>
             ))}
           </tbody>

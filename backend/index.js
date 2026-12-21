@@ -84,15 +84,17 @@ app.get("/scrapeSCL", async (req, res) => {
 app.get("/scrapePCS",async (req,res)=>{
     try {
         const query = req.query.searchQ || "DDR5 16GB 6000MHz CL30";
+        const searchURL = `https://www.pcstudio.in/?s=${encodeURIComponent(query)}&post_type=product`;
         const browser = await puppeteer.launch();
         const page = await browser.newPage();
         let pageCount = 0
         let finalProductDetails = []
-        await page.goto("https://www.pcstudio.in/");
-        console.log(query);
-        await page.click(".dgwt-wcas-search-wrapp")
-        await page.type("input#dgwt-wcas-search-input-1", query);
-        await page.keyboard.press("Enter");
+        await page.goto(searchURL);
+        console.log(searchURL);
+        //await page.click(".dgwt-wcas-search-wrapp")
+        //await page.type("input#dgwt-wcas-search-input-1", query);
+        //await page.screenshot({ path: "pcsgamingc.png" });
+        //await page.keyboard.press("Enter");
         await page.screenshot({ path: "pcsgamingb.png" });
         await page.waitForSelector("div.product-inner.clr");
         await page.screenshot({ path: "pcsgaminga.png" });
@@ -126,9 +128,68 @@ app.get("/scrapePCS",async (req,res)=>{
         if(error.message.includes("div.product-inner.clr")){
             res.status(200).send([])
         }
-        res.status(500).send("error scraping PC Studio: " + error.message)
+        else{
+            res.status(500).send("error scraping PC Studio: " + error.message)
+        }    
     }
 });
+
+app.get("/scrapeAmazon",async (req,res)=>{
+    try {
+        const query = req.query.searchQ || "DDR5 16GB 6000MHz CL30";
+        const searchURL = `https://www.amazon.in/s?k=${encodeURIComponent(query)}`;
+        //for launching browser with maximized window
+        //const browser = await puppeteer.launch({headless: false,defaultViewport: null,args: ['--start-maximized']});
+        const browser = await puppeteer.launch();
+        const page = await browser.newPage();
+        let finalProductDetails = []
+        let pageCount = 0
+        await page.goto(searchURL);
+        console.log(searchURL);
+        await page.waitForSelector("div.s-main-slot.s-result-list.s-search-results.sg-row");
+        await page.screenshot({ path: "amazona.png" });
+
+        while(true){
+            const productDetails = await page.evaluate(()=>{
+                const productElements = document.querySelectorAll("div[data-component-type=\"s-search-result\"]")
+                return Array.from(productElements).map((productElement)=>{
+                    const name = productElement.querySelector("h2.a-size-medium span").innerHTML || "no Name"
+                    const priceSymbol = productElement.querySelector("span.a-price-symbol")?.innerText || "no Price Symbol"
+                    const price = productElement.querySelector("span.a-price-whole")?.innerText || "no Price"
+                    if(price === "no Price" || priceSymbol === "no Price Symbol"){
+                        return {"name":name, "price": "no Price"}
+                    }
+                    else{
+                        const priceText = priceSymbol + price
+                        return {"name":name, "price": priceText}
+                    }
+                })
+            })
+
+            finalProductDetails = [...finalProductDetails,...productDetails]
+
+            try {
+                await page.click("a.s-pagination-next")
+                await page.waitForFunction(() => {
+                    return document.querySelectorAll(
+                        "div[data-component-type=\"s-search-result\"]"
+                    ).length > 0;
+                });
+                ++pageCount
+            } catch (error) {
+                console.log(error.message)
+                console.log("no next button found")
+                break;
+            }
+        }
+        //console.log(finalProductDetails)
+        res.status(200).json(finalProductDetails)
+    }
+    catch(error){
+        console.log(error.message)
+        res.status(500).send("error scraping Amazon: " + error.message)
+    }
+})
 
 app.use("/usedb",dbroutes)
 
